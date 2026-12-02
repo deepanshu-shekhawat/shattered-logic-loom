@@ -16,7 +16,10 @@ async function prepare() {
 const app = createApp();
 
 export default async function handler(req, res) {
-  ready ||= prepare();
+  ready ||= prepare().catch((error) => {
+    ready = undefined;
+    throw error;
+  });
   await ready;
   return app(req, res);
 }
