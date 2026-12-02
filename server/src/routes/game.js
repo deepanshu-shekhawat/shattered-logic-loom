@@ -22,18 +22,6 @@ game.get('/inventory', auth, C.getInventory);
 
 game.get('/leaderboard', auth, C.getLeaderboard);
 
-game.get('/dungeons/:id', auth, C.getDungeonProgress);
-
-game.post('/dungeons/:id/state', auth, sensitiveLimiter, validate(z.object({
-  action: z.enum(['open_chest', 'collect_key', 'collect_collectible', 'defeat_boss', 'complete']),
-  id: z.string().max(64).optional(),
-})), C.putDungeonState);
-
-game.post('/dungeons/:id/reward', auth, sensitiveLimiter, validate(z.object({
-  rewardId: z.enum(['skeleton_drop', 'zombie_drop', 'guardian_sigils', 'storage_chest']),
-  encounterId: z.string().min(1).max(128),
-})), C.postDungeonReward);
-
 export const admin = Router();
 
 admin.use(auth, requireRole('admin'));

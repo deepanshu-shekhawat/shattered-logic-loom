@@ -2,6 +2,8 @@ import { IMG, staticImg, sprite, nm, drawSpr, SHEETS } from './assets.js';
 import { buildEmberforge, inEmber, EMBER_STAMPS, EMBER } from './emberforge.js';
 export const T = 16, W = 128, H = 96, WPX = W * T, HPX = H * T;
 export const CENTER = { x: 64 * T, y: 48 * T };
+// Overworld entrance of The Abandoned House (west of the village). The interior itself lives in ./dungeons/.
+export const ABANDONED_SITE = { tx: 36, ty: 37, bx: 520, by: 480 };
 export function mulberry(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const dist = (a, b, c, d) => Math.hypot(a - c, b - d);
 function distSeg(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay; const l = dx * dx + dy * dy; let t = l ? ((px - ax) * dx + (py - ay) * dy) / l : 0; t = Math.max(0, Math.min(1, t)); return dist(px, py, ax + t * dx, ay + t * dy); }
@@ -14,7 +16,7 @@ export const SITES = [
   { id: 'frontier', name: "Engineer's Frontier", npc: 'Orin', tx: 106, ty: 82, gate: [92, 72], dir: 'se', need: 5, topics: 'Greedy · Topological Sort' },
   { id: 'citadel', name: 'Logic Citadel', npc: 'Fractured Guardian', tx: 106, ty: 14, gate: [92, 24], dir: 'ne', need: 6, topics: 'Mixed DSA · Final boss' },
 ];
-const ROADS = [[[64, 48], [112, 48]], [[64, 48], [64, 88]], [[64, 48], [64, 8]], [[64, 48], [14, 48]], [[64, 48], [80, 62], [106, 82]], [[64, 48], [80, 34], [106, 14]]];
+const ROADS = [[[64, 48], [112, 48]], [[64, 48], [64, 88]], [[64, 48], [64, 8]], [[64, 48], [14, 48]], [[64, 48], [80, 62], [106, 82]], [[64, 48], [80, 34], [106, 14]], [[44, 48], [36, 39]]];
 
 function holeMask(floors) {
   const c = document.createElement('canvas'); c.width = c.height = 80; const g = c.getContext('2d', { willReadFrequently: true });
@@ -68,7 +70,8 @@ export function buildWorld(playerFlagsHint = {}) {
   const setFor = (x) => (x < 34 * T ? 'dark' : x > 92 * T ? 'autumn' : x > 76 * T || x < 48 * T ? 'mixed' : 'lush');
 
   // ---------- forest + border ----------
-  const keepClear = (x, y) => inEmber(x, y, 40) || (x > 1940 && x < 2040 && y > 720 && y < 820) || dist(x / T, y / T, 49, 67) < 8.5 || inVillage(x, y) || nearRoad(x, y, 3.2) || isWater(x, y) || SITES.some((s) => dist(x / T, y / T, s.tx, s.ty) < 7.5) || SITES.some((s) => dist(x / T, y / T, s.gate[0], s.gate[1]) < 4);
+  const nearAH = (x, y, r) => dist(x / T, y / T, ABANDONED_SITE.tx, ABANDONED_SITE.ty) < r;
+  const keepClear = (x, y) => nearAH(x, y, 8) || inEmber(x, y, 40) || (x > 1940 && x < 2040 && y > 720 && y < 820) || dist(x / T, y / T, 49, 67) < 8.5 || inVillage(x, y) || nearRoad(x, y, 3.2) || isWater(x, y) || SITES.some((s) => dist(x / T, y / T, s.tx, s.ty) < 7.5) || SITES.some((s) => dist(x / T, y / T, s.gate[0], s.gate[1]) < 4);
   for (let ty = 1; ty < H; ty += 2) for (let tx = 1; tx < W; tx += 2) {
     const x = tx * T + rand() * 20 - 10, y = ty * T + rand() * 20 - 4; const edge = Math.min(tx, ty, W - tx, H - ty);
     const dens = edge < 5 ? 1 : 0.42 + 0.25 * Math.sin(tx * 0.3) * Math.cos(ty * 0.27);
@@ -105,19 +108,24 @@ export function buildWorld(playerFlagsHint = {}) {
       const rest = o.flag ? st.flags[o.flag] : true;
       for (let i = 0; i < n; i++) ctx.drawImage(staticImg('wall'), wsrc[0], wsrc[1], 32, 56, bx + i * 32, by + 52, 32, 56);
       if (rest) for (let i = 0; i < n / 2; i++) ctx.drawImage(staticImg('roof'), rsrc[0], rsrc[1], 64, 56, bx + i * 64, by, 64, 56);
+      else if (o.ruin) { ctx.drawImage(staticImg('roof'), rsrc[0], rsrc[1], 64, 56, bx, by + 14, 64, 42); ctx.fillStyle = 'rgba(24,28,22,.5)'; ctx.fillRect(bx + 64, by + 46, n * 32 - 64, 8); drawSpr(ctx, sprite('rock', 12), bx + 78, by + 42); drawSpr(ctx, sprite('rock', 9), bx + n * 32 - 28, by + 44); ctx.fillStyle = 'rgba(12,16,12,.42)'; ctx.fillRect(bx, by + 52, n * 32, 56); ctx.fillStyle = '#0c0f0c'; for (const [cx, cy, h] of [[20, 62, 18], [92, 70, 22], [118, 60, 14]]) { ctx.fillRect(bx + cx, by + cy, 2, h); ctx.fillRect(bx + cx + 2, by + cy + h - 4, 2, 6); } }
       else { ctx.fillStyle = 'rgba(30,20,20,.55)'; ctx.fillRect(bx, by + 46, n * 32, 8); drawSpr(ctx, sprite('rock', 12), bx + 8, by + 42); drawSpr(ctx, sprite('rock', 9), bx + n * 32 - 40, by + 44); }
       drawSpr(ctx, nm('door'), bx + o.door * 32 + 5, bottom - 34);
       if (n >= 4) drawSpr(ctx, nm('windowArch'), bx + (o.door === 1 ? 2 : 1) * 32 + 5 + 32 * (o.door === 1 ? 1 : 0) - (o.door === 1 ? 0 : 0), bottom - 40);
     }, { x: bx, y: bottom });
     block(bx + 2, by + 22, n * 32 - 4, 84);
-    if (o.interact) world.interactables.push({ kind: o.interact, dungeonId: o.dungeonId, x: bx + o.door * 32 + 16, y: bottom + 6, r: 30, label: o.label });
+    if (o.interact) world.interactables.push({ kind: o.interact, x: bx + o.door * 32 + 16, y: bottom + 6, r: 30, label: o.label, layoutId: o.layoutId });
     if (o.brazier) world.braziers.push([bx + o.door * 32 - 14, bottom + 2], [bx + o.door * 32 + 46, bottom + 2]);
   };
   world.braziers = [];
-  building(832, 560, 4, 'brick', 'brown', { door: 1, interact: 'dungeon', dungeonId: 'abandoned_house', label: 'Abandoned House', brazier: true });
+  building(832, 560, 4, 'brick', 'brown', { door: 1, interact: 'house_door', layoutId: 'miras_house', label: "Mira's House", brazier: true });
   building(1088, 560, 4, 'plain', 'green', { door: 2, flag: 'granary', interact: 'granary', label: 'Granary', brazier: true });
   building(864, 850, 2, 'band', 'brown', { door: 0, brazier: true });
   building(1120, 850, 2, 'brick', 'green', { door: 1, brazier: true });
+  // The Abandoned House: a weathered ruin whose door leads to the dungeon (roof half-collapsed, rubble, eerie glow)
+  { const { bx: rx, by: ry } = ABANDONED_SITE, bottom = ry + 108;
+    building(rx, ry, 4, 'plain', 'brown', { flag: '__never__', ruin: true, door: 1, interact: 'dungeon_door', layoutId: 'abandoned_house', label: 'The Abandoned House' });
+    world.lights.push({ x: rx + 53, y: bottom - 14, r: 52, color: [120, 220, 170] }); }
   // central bonfire / plaza
   const bx = CENTER.x, by = CENTER.y + 4;
   world.lights.push({ x: bx, y: by - 8, r: 120, flag: 'bonfire' });
@@ -155,15 +163,18 @@ export function buildWorld(playerFlagsHint = {}) {
   buildEmberforge(world, { obj, block, spriteObj, rand, treeAt: (x, y, set) => treeAt(x, y, set), rocks });
   // decor scatter
   const bushes = [4, 5, 8, 9, 10, 12].map((i) => sprite('veg', i)), tufts = [14, 17, 24, 29, 32, 37].map((i) => sprite('veg', i)), fl2 = flowers.map((i) => sprite('veg', i));
-  for (let i = 0; i < 520; i++) { const x = 24 + rand() * (WPX - 48), y = 24 + rand() * (HPX - 48); if (isWater(x, y) || nearRoad(x, y, 2.4) || inSite(x, y, 8) || inEmber(x, y, 14)) continue; const r = rand(); const near = inVillage(x, y); if (r < 0.16 && !near) { const s = bushes[Math.floor(rand() * 6)]; spriteObj(s, x, y, [s.w - 6, 6]); } else if (r < 0.55) spriteObj(tufts[Math.floor(rand() * 6)], x, y, null); else if (near || rand() < 0.5) spriteObj(fl2[Math.floor(rand() * fl2.length)], x, y, null); }
-  for (let i = 0; i < 40; i++) { const x = 60 + rand() * (WPX - 120), y = 60 + rand() * (HPX - 120); if (isWater(x, y) || nearRoad(x, y, 3) || inVillage(x, y) || inSite(x, y, 9) || inEmber(x, y, 14)) continue; const s = rocks[Math.floor(rand() * 4)]; spriteObj(s, x, y, [s.w - 8, 12]); }
+  for (let i = 0; i < 520; i++) { const x = 24 + rand() * (WPX - 48), y = 24 + rand() * (HPX - 48); if (isWater(x, y) || nearRoad(x, y, 2.4) || inSite(x, y, 8) || inEmber(x, y, 14) || nearAH(x, y, 6)) continue; const r = rand(); const near = inVillage(x, y); if (r < 0.16 && !near) { const s = bushes[Math.floor(rand() * 6)]; spriteObj(s, x, y, [s.w - 6, 6]); } else if (r < 0.55) spriteObj(tufts[Math.floor(rand() * 6)], x, y, null); else if (near || rand() < 0.5) spriteObj(fl2[Math.floor(rand() * fl2.length)], x, y, null); }
+  for (let i = 0; i < 40; i++) { const x = 60 + rand() * (WPX - 120), y = 60 + rand() * (HPX - 120); if (isWater(x, y) || nearRoad(x, y, 3) || inVillage(x, y) || inSite(x, y, 9) || inEmber(x, y, 14) || nearAH(x, y, 6)) continue; const s = rocks[Math.floor(rand() * 4)]; spriteObj(s, x, y, [s.w - 8, 12]); }
 
   // ---------- NPCs ----------
   world.npcSpots = { mira: { x: 944, y: 812 }, bram: { x: 1842, y: 756 }, sera: { x: SITES[2].gate[0] * T + 44, y: SITES[2].gate[1] * T + 40 }, nyx: { x: SITES[3].gate[0] * T - 40, y: SITES[3].gate[1] * T - 40 } };
   return world;
 }
-// Pond/water is blocked at tile level; call from collision test.
+// Pond/water is blocked at tile level; interior worlds use their own dimensions and may have no water grid.
 export const waterBlocked = (world, x, y) => {
-  if (!world?.water) return x < 0 || y < 0 || x >= (world?.WPX || WPX) || y >= (world?.HPX || HPX);
-  return x < 0 || y < 0 || x >= (world.WPX || WPX) || y >= (world.HPX || HPX) || world.water[Math.floor(y / T) * W + Math.floor(x / T)] === 1;
+  const widthPx = world?.WPX ?? WPX, heightPx = world?.HPX ?? HPX;
+  if (x < 0 || y < 0 || x >= widthPx || y >= heightPx) return true;
+  if (!world?.water) return false;
+  const width = world.W ?? Math.ceil(widthPx / T);
+  return world.water[Math.floor(y / T) * width + Math.floor(x / T)] === 1;
 };

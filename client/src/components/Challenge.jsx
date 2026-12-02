@@ -6,14 +6,16 @@ import { api } from '../api.js';
 import Visualizer from './Visualizer.jsx';
 const draftKey = (q, l) => `loom:draft:${q}:${l}`;
 const ld = (k) => { try { return localStorage.getItem(k); } catch { return null; } }; const sv = (k, v) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
-export default function Challenge({ qid, onClose, onSolved }) {
+// `source` lets the same console serve dungeon puzzles: { get: '/dungeons/x/puzzles/y', post: (kind) => path, key: 'puzzle' }. Default = quests.
+export default function Challenge({ qid, onClose, onSolved, source }) {
+  const SRC = source || { get: '/quests/' + qid, post: (k) => `/quests/${qid}/${k}`, key: 'quest', hist: true };
   const [q, setQ] = useState(null); const [lang, setLang] = useState('javascript'); const [code, setCode] = useState(''); const [res, setRes] = useState(null); const [busy, setBusy] = useState(null); const [hints, setHints] = useState(0); const [err, setErr] = useState(null); const [tab, setTab] = useState('tests'); const [hist, setHist] = useState([]);
-  useEffect(() => { api.get('/quests/' + qid).then(({ quest }) => { setQ(quest); }).catch((e) => setErr(e.message)); }, [qid]);
+  useEffect(() => { api.get(SRC.get).then((r) => { setQ(r[SRC.key]); }).catch((e) => setErr(e.message)); }, [qid]);
   useEffect(() => { if (q) setCode(ld(draftKey(qid, lang)) ?? q.starter?.[lang] ?? ''); }, [q, lang, qid]);
   useEffect(() => { if (q) sv(draftKey(qid, lang), code); }, [code]);
-  const loadHist = () => api.get(`/quests/${qid}/attempts`).then((r) => setHist(r.items)).catch(() => {});
+  const loadHist = () => !SRC.hist ? null : api.get(`/quests/${qid}/attempts`).then((r) => setHist(r.items)).catch(() => {});
   useEffect(() => { loadHist(); }, [qid]);
-  const run = async (kind) => { setBusy(kind); setErr(null); setTab('tests'); try { const r = await api.post(`/quests/${qid}/${kind}`, { language: lang, code }); setRes({ ...r, kind }); if (r.awarded) onSolved(r); loadHist(); } catch (e) { setErr(e.status === 429 ? '⏳ ' + e.message : e.message); } setBusy(null); };
+  const run = async (kind) => { setBusy(kind); setErr(null); setTab('tests'); try { const r = await api.post(SRC.post(kind), { language: lang, code }); setRes({ ...r, kind }); if (r.awarded) onSolved(r); loadHist(); } catch (e) { setErr(e.status === 429 ? '⏳ ' + e.message : e.message); } setBusy(null); };
   if (err && !q) return <div className="overlay"><div className="pane" style={{ margin: 20 }}>{err}<br /><button className="btn" onClick={onClose}>Close</button></div></div>;
   if (!q) return <div className="overlay"><div className="center-screen">Unrolling the scroll…</div></div>;
   const stat = res && ({ passed: 'All tests passed', failed: 'Some tests failed', compile_error: 'Compile error', runtime_error: 'Runtime error', timeout: 'Time limit exceeded' })[res.status];

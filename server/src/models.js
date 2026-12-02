@@ -96,8 +96,31 @@ const dungeonRewardSchema = new Schema({
 }, { timestamps: true });
 dungeonRewardSchema.index({ userId: 1, dungeonId: 1, rewardKey: 1, encounterId: 1 }, { unique: true });
 
+// Keep the original per-user dungeon map and reward ledger readable while phase-three progress uses separate records.
+const dungeonRunProgressSchema = new Schema({
+  userId: { type: ObjectId, ref: 'User', required: true },
+  dungeonId: { type: String, required: true },
+  enteredAt: Date,
+  visits: { type: Number, default: 0, min: 0 },
+  bossDefeated: { type: Boolean, default: false },
+  completed: { type: Boolean, default: false },
+  completedAt: Date,
+}, { timestamps: true });
+dungeonRunProgressSchema.index({ userId: 1, dungeonId: 1 }, { unique: true });
+
+const dungeonClaimSchema = new Schema({
+  userId: { type: ObjectId, ref: 'User', required: true },
+  dungeonId: { type: String, required: true },
+  claimId: { type: String, required: true },
+  kind: { type: String, required: true },
+  xp: { type: Number, required: true, min: 0 },
+}, { timestamps: true });
+dungeonClaimSchema.index({ userId: 1, dungeonId: 1, claimId: 1 }, { unique: true });
+
 export const DungeonProgress = mongoose.model('DungeonProgress', dungeonProgressSchema);
 export const DungeonRewardClaim = mongoose.model('DungeonRewardClaim', dungeonRewardSchema);
+export const DungeonRunProgress = mongoose.model('DungeonRunProgress', dungeonRunProgressSchema);
+export const DungeonClaim = mongoose.model('DungeonClaim', dungeonClaimSchema);
 export const User = mongoose.model('User', userSchema);
 export const Quest = mongoose.model('Quest', questSchema);
 export const Attempt = mongoose.model('Attempt', attemptSchema);

@@ -20,7 +20,6 @@ const NPC = {
   wizard: { idle: "Entities/Npc's/Wizzard/Idle/Idle", run: "Entities/Npc's/Wizzard/Run/Run" },
   rogue: { idle: "Entities/Npc's/Rogue/Idle/Idle", run: "Entities/Npc's/Rogue/Run/Run" },
   orc: { idle: 'Entities/Mobs/Orc Crew/Orc - Warrior/Idle/Idle', run: 'Entities/Mobs/Orc Crew/Orc - Warrior/Run/Run', death: 'Entities/Mobs/Orc Crew/Orc - Warrior/Death/Death' },
-  zombie: { idle: 'Entities/Mobs/Orc Crew/Orc - Warrior/Idle/Idle', run: 'Entities/Mobs/Orc Crew/Orc - Warrior/Run/Run', death: 'Entities/Mobs/Orc Crew/Orc - Warrior/Death/Death' },
   skeleton: { idle: 'Entities/Mobs/Skeleton Crew/Skeleton - Base/Idle/Idle', run: 'Entities/Mobs/Skeleton Crew/Skeleton - Base/Run/Run', death: 'Entities/Mobs/Skeleton Crew/Skeleton - Base/Death/Death' },
   shaman: { idle: 'Entities/Mobs/Orc Crew/Orc - Shaman/Idle/Idle', run: 'Entities/Mobs/Orc Crew/Orc - Shaman/Run/Run' },
 };
@@ -32,9 +31,8 @@ const ST = 'Environment/Structures/Stations/';
 const STATIC = {
   floors: 'Environment/Tilesets/Floors_Tiles', water: 'Environment/Tilesets/Water_tiles',
   wall: 'Environment/Structures/Buildings/Walls', roof: 'Environment/Structures/Buildings/Roofs', bprop: 'Environment/Structures/Buildings/Props',
-  veg: 'Environment/Props/Static/Vegetation', rock: 'Environment/Props/Static/Rocks', farm: 'Environment/Props/Static/Farm', furn: 'Environment/Props/Static/Furniture',
+  dtiles: 'Environment/Tilesets/Dungeon_Tiles', dungeon: 'Environment/Tilesets/Dungeon_Tiles', veg: 'Environment/Props/Static/Vegetation', rock: 'Environment/Props/Static/Rocks', farm: 'Environment/Props/Static/Farm', furn: 'Environment/Props/Static/Furniture',
   eso: 'Environment/Props/Static/Esoteric', dprop: 'Environment/Props/Static/Dungeon_Props',
-  dungeon: 'Environment/Tilesets/Dungeon_Tiles',
   t1s3: 'Environment/Props/Static/Trees/Model_01/Size_03', t1s4: 'Environment/Props/Static/Trees/Model_01/Size_04', t1s5: 'Environment/Props/Static/Trees/Model_01/Size_05', t2s4: 'Environment/Props/Static/Trees/Model_02/Size_04', t2s5: 'Environment/Props/Static/Trees/Model_02/Size_05',
   res: 'Environment/Props/Static/Resources', tool: 'Environment/Props/Static/Tools', wbench: ST + 'Workbench/Workbench', anvil: ST + 'Anvil/Anvil', furnace: ST + 'Furnace/Furnace', bonfire: ST + 'Bonfire/Bonfire',
 };
@@ -99,3 +97,12 @@ export function crop(sh, frame = 0, box) { // portrait: crop actual sprite pixel
 
 // Body_A animation path helper for ambient NPCs (name: idle|walk|crush|watering|carry_walk|carry_idle, dir: down|up|side)
 export const bodyPath = (name, dir) => CH + ({ idle: 'Idle_Base/Idle', walk: 'Walk_Base/Walk', crush: 'Crush_Base/Crush', watering: 'Watering_Base/Watering', carry_walk: 'Carry_Walk/Carry_Walk', carry_idle: 'Carry_Idle/Carry_Idle' })[name] + '_' + dir[0].toUpperCase() + dir.slice(1);
+
+// Recolour a sheet by multiplying luminance with `mul` after desaturating (sat 0..1). Used for the zombie variant: the pack ships no
+// zombie sprites, so zombies are the pack's own Orc Warrior pixels recoloured sickly green-grey.
+export function tintMul(sh, mul = [150, 190, 140], sat = 0.5) {
+  const c = document.createElement('canvas'); c.width = sh.image.width; c.height = sh.image.height; const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(sh.image, 0, 0); const id = x.getImageData(0, 0, c.width, c.height); const p = id.data;
+  for (let i = 0; i < p.length; i += 4) { if (p[i + 3] < 8) continue; const l = p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11; for (let k = 0; k < 3; k++) { const v = l + (p[i + k] - l) * sat; p[i + k] = Math.min(255, (v * mul[k]) / 200); } }
+  x.putImageData(id, 0, 0); return { ...sh, image: c };
+}

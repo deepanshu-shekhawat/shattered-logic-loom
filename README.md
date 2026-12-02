@@ -14,7 +14,7 @@ Course: **CS1237 — MERN Semester Project**.
 ## Status
 | Done and tested | Not done |
 |---|---|
-| **Firstlight Village** (Q01–Q08, arrays/strings) and **Emberforge — The Silent Forge** (Q09–Q16, linked lists / stacks / queues / heaps / priority queues) fully playable | Crossroads, Archive, Runewilds, Frontier, Citadel regions: **sealed / teaser only** — Q17–Q50 are not written |
+| **Firstlight Village** (Q01–Q08), **Emberforge — The Silent Forge** (Q09–Q16), and **The Abandoned House** PvE dungeon are playable | Crossroads, Archive, Runewilds, Frontier, Citadel regions: **sealed / teaser only** — Q17–Q50 are not written |
 | Physical travel Firstlight → Emberforge through a progression-gated gate (opening animation, region banner, HUD region + completion %) | Real MongoDB was **not available** in the build sandbox (see *MongoDB validation*) |
 | 8 Emberforge restorations persisted server-side; Fragment II; machinery gate; hidden collectibles (stored in `localStorage`, not the DB) | Gameplay needs a keyboard (layout is responsive, no touch controls yet) |
 | Ambient roaming NPC "living world" in both regions | Process-level code sandbox only (see Security) |
@@ -59,19 +59,24 @@ The sandbox this was built in has **no MongoDB server**. All tests and the brows
 See `docs/ARCHITECTURE.md` for the architecture and ER diagrams (Mermaid).
 ```
 client/  React + Vite · zustand · React Router (protected + admin routes) · CodeMirror 6
-  src/game/   assets · worldgen · emberforge (region set-pieces) · engine · ambient · dialogue
+  src/game/   assets · worldgen · combat · dungeon registry/interiors · emberforge · engine · ambient · dialogue
   src/viz/    trace generators + visualizer components
   src/pages/  Landing, Auth, Game, Menus (map/journal/inventory/ranks/profile), Admin
 server/  Express · Mongoose · zod · helmet · cors · express-rate-limit · ioredis
   src/routes/ (URL + middleware)  →  src/controllers/ (logic)  →  src/models.js (Mongo)
   src/middleware.js (auth/RBAC/validate/errors) · src/config.js · src/executor.js + sandbox
 ```
-Collections (≥ 3, related): `users`, `quests`, `attempts`, `playerprogresses`, `worldstates`, `inventoryitems`, `rewardclaims`.
+Collections (≥ 3, related): `users`, `quests`, `attempts`, `playerprogresses`, `worldstates`, `inventoryitems`, `rewardclaims`, legacy `dungeonprogresses`, `dungeonrunprogresses`, `dungeonclaims`.
 
 **Gameplay loop:** E near an NPC → accept (`POST /quests/:id/accept`) → solve → `POST /submit` runs visible + hidden tests → the server grants XP/items/flags atomically → client refetches `/world` → map objects change. Hidden tests never leave the server. Quests Q09+ are blocked server-side until their prerequisites (Q08 for Emberforge) are passed — the gate is not just a client check.
 
+### The Abandoned House
+The first playable dungeon has eight connected rooms, a hidden passage, a chest, a collectible, a stack-based rune puzzle, skeletons, a slower zombie variant, and the Skeleton Guardian. Dungeon interiors and Mira's ordinary house use the same canvas engine and collision system. Rewards, prerequisites, completion, and one-time claims are validated by the server; legacy dungeon progress is read alongside the new per-dungeon records.
+
+The asset pack has skeleton and Orc Warrior sprites but no zombie artwork, so the zombie variant uses the pack's Orc Warrior frames with a green-grey tint. No external art is loaded. See `client/public/assets/pixel-crawler/Terms.txt` for the asset terms.
+
 ### API (selection)
-`POST /api/auth/register|login|logout`, `GET /api/auth/me` · `GET /api/quests` (pagination, `search`, `region`, `difficulty`, `status`) · `GET /api/quests/regions`, `/regions/me` (unlock status + completion %) · `POST /api/quests/:qid/accept|run|submit` · admin `POST/PUT/DELETE /api/quests` (cap 50) · `GET /api/progress|world|inventory|leaderboard` · admin `/api/admin/overview|users|system|cache-demo`.
+`POST /api/auth/register|login|logout`, `GET /api/auth/me` · `GET /api/quests` (pagination, `search`, `region`, `difficulty`, `status`) · `GET /api/quests/regions`, `/regions/me` (unlock status + completion %) · `POST /api/quests/:qid/accept|run|submit` · `GET /api/dungeons`, `POST /api/dungeons/:id/enter|claim`, `GET /api/dungeons/:id/puzzles/:pid`, `POST /api/dungeons/:id/puzzles/:pid/run|submit` · admin `POST/PUT/DELETE /api/quests` (cap 50) · `GET /api/progress|world|inventory|leaderboard` · admin `/api/admin/overview|users|system|cache-demo`.
 
 ## Security notes
 JWT in an httpOnly, SameSite cookie; bcrypt; RBAC (`player`/`admin`); helmet + CORS allow-list; zod validation everywhere; secrets only in `.env` (never committed). Code runs in a child process with empty env, throwaway cwd, 6 s wall-clock kill, 64 MB heap (JS) / RLIMIT_AS + CPU + NPROC (Python), `vm` with codegen disabled and a Python import allow-list. That is **process-level isolation, not a hardened sandbox** — for untrusted public use run it in a separate container/microVM.
@@ -88,12 +93,12 @@ JWT in an httpOnly, SameSite cookie; bcrypt; RBAC (`player`/`admin`); helmet + C
 
 ## Known limitations
 * Crossroads onward is a teaser; Q17–Q50 not written.
-* Hidden collectibles persist only in browser `localStorage`.
+* Existing overworld collectibles persist in browser `localStorage`; dungeon chests, keys, collectibles, and completion persist on the server.
 * Keyboard-only gameplay; mobile layout is responsive but there are no touch controls.
 * Sandbox is process-level; real MongoDB unverified here (see above).
 
 ## Roadmap
-Done: Firstlight Village · Emberforge. Next: **Crossroads Kingdom** (hash maps / graphs, Q17–Q24, new visualizers), then Archive, Runewilds, Frontier, Citadel; touch controls; hardened sandbox service.
+Done: Firstlight Village · Emberforge · The Abandoned House. Next: **Crossroads Kingdom** (hash maps / graphs, Q17–Q24, new visualizers), then Archive, Runewilds, Frontier, Citadel; touch controls; hardened sandbox service.
 
 ## Importing Q17–Q50
 Add quest objects to `server/src/data/quests.js` (same shape as Q09–Q16) and run `npm run seed`, or `POST /api/quests` as admin.

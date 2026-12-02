@@ -93,3 +93,12 @@ table{max-width:100%}
   .dialogue{left:6px;right:6px;width:auto}
   .overlay .grid3,.challenge{grid-template-columns:1fr!important}
 }
+
+/* dungeon HUD */
+.roomtag{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(14,10,18,.82);border:1px solid #6b5a8a;border-radius:6px;padding:4px 12px;color:#eadff7;font-size:14px;pointer-events:none;white-space:nowrap}
+.roomtag small{color:#b9a9d6}
+.bossbar{position:absolute;top:48px;left:50%;transform:translateX(-50%);width:min(440px,70vw);text-align:center;color:#ffe9c8;text-shadow:0 1px 2px #000;pointer-events:none}
+.bossbar .bb{height:14px;background:#2a0f0f;border:2px solid #000;outline:1px solid #8a3b2e;margin:3px 0}
+.bossbar .bb i{display:block;height:100%;background:linear-gradient(#ff6b4a,#b1281a);transition:width .25s}
+.bossbar small{display:block;color:#ffe27a}.bossbar small.warn{color:#ff7b6b}
+@media (max-width:700px){.roomtag{font-size:12px;top:56px}.bossbar{top:88px}}

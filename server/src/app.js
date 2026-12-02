@@ -10,6 +10,7 @@ import { config } from './config.js';
 import { errorHandler, httpError } from './middleware.js';
 import authRoutes from './routes/auth.js';
 import questRoutes from './routes/quests.js';
+import dungeonRoutes from './routes/dungeons.js';
 import { game, admin } from './routes/game.js';
 export function createApp() {
   const app = express();
@@ -21,6 +22,7 @@ export function createApp() {
   app.get('/api/health', (_req, res) => res.json({ ok: true, db: mongoose.connection.readyState === 1 }));
   app.use('/api/auth', authRoutes);
   app.use('/api/quests', questRoutes);
+  app.use('/api/dungeons', dungeonRoutes);
   app.use('/api', game);
   app.use('/api/admin', admin);
   app.use('/api', (_req, _res, next) => next(httpError(404, 'Not found')));
