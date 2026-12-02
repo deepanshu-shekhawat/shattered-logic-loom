@@ -1,0 +1,20 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mongo: { image: 'mongo:7', ports: ['27017:27017'] }
+      redis: { image: 'redis:7', ports: ['6379:6379'] }
+    env:
+      TEST_MONGO_URI: mongodb://127.0.0.1:27017/loom_test
+      REDIS_URL: redis://127.0.0.1:6379
+      JWT_SECRET: ci-secret-ci-secret-ci-secret-123
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: cd server && npm ci && npm run test:cov
+      - run: cd client && npm ci && npm run build
